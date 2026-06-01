@@ -7,7 +7,9 @@ use std::path::Path;
 use log::{debug, trace};
 use zip::CompressionMethod;
 use zip::read::ZipArchive;
-use zip::write::{SimpleFileOptions, ZipWriter};
+// ── office_kit patch: streaming ZIP (Write-only, no Seek) ──
+use zip::write::{SimpleFileOptions, StreamWriter, ZipWriter};
+// ── end office_kit patch ──
 
 use super::content_types::{ContentTypes, ContentTypesBuilder};
 use super::error::{Error, Result};
@@ -1051,9 +1053,12 @@ pub(crate) fn read_zip_entry<R: Read + Seek>(
 // OpcWriter
 // ---------------------------------------------------------------------------
 
+// ── office_kit patch: OpcWriter uses streaming ZIP (Write-only) ──
 /// Writer for creating OPC packages (ZIP-based).
-pub struct OpcWriter<W: Write + Seek> {
-    writer: ZipWriter<W>,
+/// Uses streaming ZIP (data descriptors, no backward seeking) so the
+/// output can be a `Write`-only sink — O(1) memory, any destination.
+pub struct OpcWriter<W: Write> {
+    writer: ZipWriter<StreamWriter<W>>,
     content_types: ContentTypesBuilder,
     package_rels: RelationshipsBuilder,
     part_rels: HashMap<String, RelationshipsBuilder>,
@@ -1067,11 +1072,11 @@ impl OpcWriter<File> {
     }
 }
 
-impl<W: Write + Seek> OpcWriter<W> {
-    /// Create a new OPC package writer wrapping an arbitrary `Write + Seek` sink.
+impl<W: Write> OpcWriter<W> {
+    /// Create a new OPC package writer wrapping any `Write` sink.
     pub fn new(writer: W) -> Result<Self> {
         Ok(Self {
-            writer: ZipWriter::new(writer),
+            writer: ZipWriter::new_stream(writer),
             content_types: ContentTypesBuilder::new(),
             package_rels: RelationshipsBuilder::new(),
             part_rels: HashMap::new(),
@@ -1194,9 +1199,11 @@ impl<W: Write + Seek> OpcWriter<W> {
         self.writer.start_file("[Content_Types].xml", options)?;
         self.writer.write_all(&ct_data)?;
 
-        Ok(self.writer.finish()?)
+        let stream_writer = self.writer.finish()?;
+        Ok(stream_writer.into_inner())
     }
 }
+// ── end office_kit patch ──
 
 #[cfg(test)]
 mod tests {

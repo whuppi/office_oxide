@@ -106,7 +106,8 @@ pub fn generate_app_xml(meta: Option<&Metadata>) -> Vec<u8> {
 /// (every Office package names its producer), and `docProps/custom.xml`
 /// when `meta` carries custom properties — each with its package
 /// relationship and content type.
-pub fn add_property_parts<W: std::io::Write + std::io::Seek>(
+// office_kit patch: Write+Seek → Write (streaming ZIP)
+pub fn add_property_parts<W: std::io::Write>(
     opc: &mut crate::core::opc::OpcWriter<W>,
     meta: Option<&Metadata>,
 ) -> crate::core::Result<()> {

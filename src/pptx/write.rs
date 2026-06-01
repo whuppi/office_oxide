@@ -22,7 +22,7 @@
 //! ```
 
 use std::collections::HashMap;
-use std::io::{Seek, Write};
+use std::io::Write;
 use std::path::Path;
 
 use quick_xml::Writer;
@@ -653,8 +653,9 @@ impl PptxWriter {
         Ok(())
     }
 
-    /// Write the presentation to any `Write + Seek` destination.
-    pub fn write_to<W: Write + Seek>(&self, writer: W) -> Result<()> {
+    /// Write the presentation to any `Write` destination.
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+    pub fn write_to<W: Write>(&self, writer: W) -> Result<()> {
         let opc = OpcWriter::new(writer)?;
         self.write_opc(opc)?;
         Ok(())
@@ -676,7 +677,7 @@ impl PptxWriter {
             .fold(0, u64::saturating_add)
     }
 
-    fn write_opc<W: Write + Seek>(&self, mut opc: OpcWriter<W>) -> Result<()> {
+    fn write_opc<W: Write>(&self, mut opc: OpcWriter<W>) -> Result<()> {
         // Both `save` and `write_to` come through here.
         crate::create::check_write_cells(self.table_cells(), crate::format::DocumentFormat::Pptx)?;
         let pres_part = PartName::new("/ppt/presentation.xml")?;

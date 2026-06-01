@@ -32,7 +32,7 @@
 //! ```
 
 use std::collections::HashMap;
-use std::io::{Seek, Write};
+use std::io::Write;
 use std::path::Path;
 
 use quick_xml::Writer;
@@ -1151,8 +1151,9 @@ impl XlsxWriter {
         Ok(())
     }
 
-    /// Write the workbook to any `Write + Seek` destination.
-    pub fn write_to<W: Write + Seek>(&self, writer: W) -> Result<()> {
+    /// Write the workbook to any `Write` destination.
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+    pub fn write_to<W: Write>(&self, writer: W) -> Result<()> {
         let mut opc = OpcWriter::new(writer)?;
         self.write_parts(&mut opc)?;
         opc.finish()?;
@@ -1163,7 +1164,7 @@ impl XlsxWriter {
     // Internal
     // -----------------------------------------------------------------------
 
-    fn write_parts<W: Write + Seek>(&self, opc: &mut OpcWriter<W>) -> Result<()> {
+    fn write_parts<W: Write>(&self, opc: &mut OpcWriter<W>) -> Result<()> {
         if self.refused_sheets > 0 {
             return Err(crate::core::Error::PackageLimit(format!(
                 "{} sheets were added beyond the {} a workbook may be written with (Excel's own limit)",
@@ -1551,7 +1552,8 @@ impl XlsxWriter {
     /// note this points at the *VML* part, not the comments part; the
     /// comments part itself is found purely by relationship type, with
     /// no reference inside the worksheet body at all.
-    fn write_comments_for_sheet<W: Write + Seek>(
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+    fn write_comments_for_sheet<W: Write>(
         opc: &mut OpcWriter<W>,
         worksheet_part: &PartName,
         sheet_n: usize,
@@ -1583,7 +1585,7 @@ impl XlsxWriter {
     /// Returns the relationship ID added to the worksheet — the caller
     /// places it on the `<drawing r:id="…"/>` element inside the
     /// worksheet XML.
-    fn write_drawing_for_sheet<W: Write + Seek>(
+    fn write_drawing_for_sheet<W: Write>(
         opc: &mut OpcWriter<W>,
         worksheet_part: &PartName,
         sheet_n: usize,

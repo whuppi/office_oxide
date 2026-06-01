@@ -24,7 +24,7 @@
 //! doc.save("report.docx").unwrap();
 //! ```
 
-use std::io::{Seek, Write};
+use std::io::Write;
 use std::path::Path;
 
 use quick_xml::Writer;
@@ -490,7 +490,8 @@ fn split_hyperlink_fragment(url: &str) -> (&str, Option<&str>) {
 /// `_rels/<part>.xml.rels`; an r:id registered against one part does not
 /// resolve inside another's XML, so this must be called once per part
 /// rather than reusing a single package-wide map.
-fn register_hyperlink_rids<W: Write + Seek>(
+// office_kit patch: Write+Seek → Write (streaming ZIP)
+fn register_hyperlink_rids<W: Write>(
     opc: &mut OpcWriter<W>,
     part: &PartName,
     elements: &[DocxElement],
@@ -513,7 +514,8 @@ fn register_hyperlink_rids<W: Write + Seek>(
 /// As `register_hyperlink_rids`, but collects across every note's elements
 /// first — footnotes.xml/endnotes.xml holds many `<w:footnote>`/
 /// `<w:endnote>` bodies in one part, so they share one `_rels` file.
-fn register_note_hyperlink_rids<W: Write + Seek>(
+// office_kit patch: Write+Seek → Write (streaming ZIP)
+fn register_note_hyperlink_rids<W: Write>(
     opc: &mut OpcWriter<W>,
     part: &PartName,
     notes: &[DocxNote],
@@ -540,7 +542,8 @@ fn register_note_hyperlink_rids<W: Write + Seek>(
 /// Image parts are added to the package once, against the main document;
 /// a header, footer or note that shows the same picture needs the
 /// relationship in *its* rels file, under whatever id that file assigns.
-fn register_part_image_rids<W: Write + Seek>(
+// office_kit patch: Write+Seek → Write (streaming ZIP)
+fn register_part_image_rids<W: Write>(
     opc: &mut OpcWriter<W>,
     part: &PartName,
     element_lists: &[&[DocxElement]],
@@ -1117,8 +1120,9 @@ impl DocxWriter {
         Ok(())
     }
 
-    /// Write the document to an arbitrary `Write + Seek` destination.
-    pub fn write_to<W: Write + Seek>(&self, writer: W) -> Result<()> {
+    /// Write the document to an arbitrary `Write` destination.
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+    pub fn write_to<W: Write>(&self, writer: W) -> Result<()> {
         let opc = OpcWriter::new(writer)?;
         // Comment anchors are written only for comments this package
         // defines (see `write_run`); the set is scoped to this call.
@@ -1139,7 +1143,7 @@ impl DocxWriter {
     // Internals
     // -----------------------------------------------------------------------
 
-    fn write_package<W: Write + Seek>(&self, mut opc: OpcWriter<W>) -> Result<()> {
+    fn write_package<W: Write>(&self, mut opc: OpcWriter<W>) -> Result<()> {
         // Both `save` and `write_to` come through here.
         crate::create::check_write_cells(self.table_cells(), crate::format::DocumentFormat::Docx)?;
         let doc_part = PartName::new("/word/document.xml")?;

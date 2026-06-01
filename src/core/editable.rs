@@ -109,9 +109,10 @@ impl EditablePackage {
         write_atomically(path.as_ref(), |file| self.write_to(file))
     }
 
-    /// Write the package to any `Write + Seek` destination.
-    pub fn write_to<W: Write + Seek>(&self, writer: W) -> Result<()> {
-        let mut zip = ZipWriter::new(writer);
+    // ── office_kit patch: streaming ZIP (Write-only) ──
+    /// Write the package to any `Write` destination.
+    pub fn write_to<W: Write>(&self, writer: W) -> Result<()> {
+        let mut zip = ZipWriter::new_stream(writer);
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
 
         // Sorted: parts and part_rels are HashMaps, so iterating them directly
@@ -176,6 +177,7 @@ impl EditablePackage {
         zip.finish()?;
         Ok(())
     }
+    // ── end office_kit patch ──
 }
 
 /// Reject a search string no text replacement can sensibly use.
