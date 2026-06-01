@@ -24,7 +24,7 @@
 //! doc.save("report.docx").unwrap();
 //! ```
 
-use std::io::{Seek, Write};
+use std::io::Write;
 use std::path::Path;
 
 use quick_xml::Writer;
@@ -842,8 +842,9 @@ impl DocxWriter {
         Ok(())
     }
 
-    /// Write the document to an arbitrary `Write + Seek` destination.
-    pub fn write_to<W: Write + Seek>(&self, writer: W) -> Result<()> {
+    /// Write the document to an arbitrary `Write` destination.
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+    pub fn write_to<W: Write>(&self, writer: W) -> Result<()> {
         let opc = OpcWriter::new(writer)?;
         self.write_package(opc)?;
         Ok(())
@@ -853,7 +854,7 @@ impl DocxWriter {
     // Internals
     // -----------------------------------------------------------------------
 
-    fn write_package<W: Write + Seek>(&self, mut opc: OpcWriter<W>) -> Result<()> {
+    fn write_package<W: Write>(&self, mut opc: OpcWriter<W>) -> Result<()> {
         let doc_part = PartName::new("/word/document.xml")?;
         let styles_part = PartName::new("/word/styles.xml")?;
 

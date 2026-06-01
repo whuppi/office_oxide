@@ -21,7 +21,7 @@
 //! writer.save("output.pptx").unwrap();
 //! ```
 
-use std::io::{Seek, Write};
+use std::io::Write;
 use std::path::Path;
 
 use quick_xml::Writer;
@@ -528,14 +528,15 @@ impl PptxWriter {
         Ok(())
     }
 
-    /// Write the presentation to any `Write + Seek` destination.
-    pub fn write_to<W: Write + Seek>(&self, writer: W) -> Result<()> {
+    /// Write the presentation to any `Write` destination.
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+    pub fn write_to<W: Write>(&self, writer: W) -> Result<()> {
         let opc = OpcWriter::new(writer)?;
         self.write_opc(opc)?;
         Ok(())
     }
 
-    fn write_opc<W: Write + Seek>(&self, mut opc: OpcWriter<W>) -> Result<()> {
+    fn write_opc<W: Write>(&self, mut opc: OpcWriter<W>) -> Result<()> {
         let pres_part = PartName::new("/ppt/presentation.xml")?;
         let master_part = PartName::new("/ppt/slideMasters/slideMaster1.xml")?;
         let layout_part = PartName::new("/ppt/slideLayouts/slideLayout1.xml")?;

@@ -57,8 +57,9 @@ impl EditablePptx {
         Ok(())
     }
 
-    /// Write the edited document to any `Write + Seek` destination.
-    pub fn write_to<W: std::io::Write + std::io::Seek>(&self, writer: W) -> Result<()> {
+    /// Write the edited document to any `Write` destination.
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+    pub fn write_to<W: std::io::Write>(&self, writer: W) -> Result<()> {
         self.package.write_to(writer)?;
         Ok(())
     }

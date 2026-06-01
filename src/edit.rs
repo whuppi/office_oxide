@@ -135,8 +135,9 @@ impl EditableDocument {
         Ok(())
     }
 
-    /// Write the edited document to any `Write + Seek` destination.
-    pub fn write_to<W: Write + Seek>(&self, writer: W) -> Result<()> {
+    /// Write the edited document to any `Write` destination.
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+    pub fn write_to<W: Write>(&self, writer: W) -> Result<()> {
         match &self.inner {
             EditableInner::Docx(doc) => doc.write_to(writer)?,
             EditableInner::Xlsx(doc) => doc.write_to(writer)?,

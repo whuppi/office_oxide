@@ -50,7 +50,8 @@ pub fn sanitize_font_filename(name: &str) -> String {
 /// `<prefix>font_<n>_<safe_name>.ttf` with `n` starting at 1.
 ///
 /// `prefix` must end with `/` and start with `/`.
-pub fn write_embedded_fonts<W: Write + Seek>(
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+pub fn write_embedded_fonts<W: Write>(
     opc: &mut OpcWriter<W>,
     prefix: &str,
     fonts: &[(String, Vec<u8>)],

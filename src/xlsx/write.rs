@@ -32,7 +32,7 @@
 //! ```
 
 use std::collections::HashMap;
-use std::io::{Seek, Write};
+use std::io::Write;
 use std::path::Path;
 
 use quick_xml::Writer;
@@ -820,8 +820,9 @@ impl XlsxWriter {
         Ok(())
     }
 
-    /// Write the workbook to any `Write + Seek` destination.
-    pub fn write_to<W: Write + Seek>(&self, writer: W) -> Result<()> {
+    /// Write the workbook to any `Write` destination.
+    // office_kit patch: Write+Seek → Write (streaming ZIP)
+    pub fn write_to<W: Write>(&self, writer: W) -> Result<()> {
         let mut opc = OpcWriter::new(writer)?;
         self.write_parts(&mut opc)?;
         opc.finish()?;
@@ -832,7 +833,7 @@ impl XlsxWriter {
     // Internal
     // -----------------------------------------------------------------------
 
-    fn write_parts<W: Write + Seek>(&self, opc: &mut OpcWriter<W>) -> Result<()> {
+    fn write_parts<W: Write>(&self, opc: &mut OpcWriter<W>) -> Result<()> {
         // CT_Sheets requires at least one sheet. Writing <sheets/> produced a
         // workbook no reader accepts, and save() still returned Ok, so add a
         // blank sheet rather than emitting an invalid file.
@@ -1091,7 +1092,7 @@ impl XlsxWriter {
     /// Returns the relationship ID added to the worksheet — the caller
     /// places it on the `<drawing r:id="…"/>` element inside the
     /// worksheet XML.
-    fn write_drawing_for_sheet<W: Write + Seek>(
+    fn write_drawing_for_sheet<W: Write>(
         opc: &mut OpcWriter<W>,
         worksheet_part: &PartName,
         sheet_n: usize,
