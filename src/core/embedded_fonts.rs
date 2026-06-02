@@ -20,7 +20,7 @@
 
 use super::Result;
 use super::opc::{OpcWriter, PartName};
-use std::io::{Seek, Write};
+use std::io::Write;
 
 /// Generic content type for embedded font payloads. The package
 /// remains valid OPC even though Word/PowerPoint/Excel won't

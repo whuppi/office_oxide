@@ -1,6 +1,6 @@
 //! Unified document creation from IR or markdown.
 
-use std::io::{Seek, Write};
+use std::io::Write;
 use std::path::Path;
 
 use crate::Result;
