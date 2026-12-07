@@ -1,3 +1,13 @@
+<!-- ── pdf_manipulator patch: what this fork is ── -->
+> **This is whuppi's fork of [office_oxide](https://github.com/yfedoseev/office_oxide).** It is the Office document reader and writer inside the PDF engine ([whuppi/pdf_oxide](https://github.com/whuppi/pdf_oxide)) of [pdf_manipulator](https://github.com/whuppi/pdf_manipulator), a Dart and Flutter PDF package, and it changes together with that package.
+>
+> The fork writes through position-tracking writers instead of seekable files, so that the Dart bridge can stream the output without a random-access file handle. The changes follow upstream's code and are listed in the fork's commits.
+>
+> You can use the fork from Rust. Depend on a fixed commit (`rev`), not on a branch, because the branch gets a new name for each upstream release.
+>
+> For the general library, its language bindings and support, use [upstream](https://github.com/yfedoseev/office_oxide). License: MIT or Apache-2.0, the same as upstream.
+<!-- ── end pdf_manipulator patch ── -->
+
 # Office Oxide — The Fastest Native Office Document Library
 
 A fast, memory-safe library for text extraction from Office documents. Rust core with **first-class bindings for Python, Go, C#/.NET, Node.js (native and WASM), and a stable C FFI**. Handles DOCX, XLSX, PPTX, DOC, XLS, and PPT. 5–10× faster than python-docx, openpyxl, python-pptx, and xlrd; faster than python-calamine on XLSX. **Opens 97.3% of a 10,386-file test collection**; the rest are encrypted, truncated or corrupt files. MIT/Apache-2.0 dual-licensed.
